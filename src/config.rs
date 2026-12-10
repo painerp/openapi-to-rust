@@ -322,6 +322,9 @@ pub struct ServerHandlersSection {
     /// Pass the request's `http::request::Parts` (method, URI, headers and
     /// extensions) to every trait method as its first argument.
     pub request_parts: bool,
+    /// Give every trait an associated `Error: IntoResponse` type and make its
+    /// methods return `Result<_, Self::Error>`.
+    pub errors: bool,
 }
 
 impl ServerHandlersSection {
