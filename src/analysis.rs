@@ -5180,6 +5180,8 @@ impl SchemaAnalyzer {
 
         let mut variants = Vec::new();
         let mut used_variant_names = std::collections::HashSet::new();
+        // Each variant's name with and without its `Event` suffix.
+        let mut variant_base_names: Vec<(String, String)> = Vec::new();
 
         for (variant_schema, original_index) in
             one_of_schemas.iter().zip(source_indices.iter().copied())
@@ -5273,7 +5275,11 @@ impl SchemaAnalyzer {
                         .unwrap_or((false, false));
 
                     // Generate Rust-friendly variant name and ensure uniqueness
-                    let base_name = self.to_rust_variant_name(&schema_name);
+                    let base_name = self.to_rust_variant_name(&schema_name, true);
+                    variant_base_names.push((
+                        base_name.clone(),
+                        self.to_rust_variant_name(&schema_name, false),
+                    ));
                     let rust_name =
                         self.ensure_unique_variant_name(base_name, &mut used_variant_names);
 
@@ -5337,13 +5343,18 @@ impl SchemaAnalyzer {
                     self.discriminator_property_presence(variant_schema, &discriminator_field);
 
                 // Generate Rust-friendly variant name based on discriminator or fallback to generic
-                let base_name = if discriminator_value.starts_with("variant_") {
-                    format!("Variant{variant_index}")
+                let (base_name, unstripped_name) = if discriminator_value.starts_with("variant_") {
+                    let name = format!("Variant{variant_index}");
+                    (name.clone(), name)
                 } else {
                     // Convert discriminator value to a meaningful Rust variant name
                     let clean_name = self.discriminator_to_variant_name(&discriminator_value);
-                    self.to_rust_variant_name(&clean_name)
+                    (
+                        self.to_rust_variant_name(&clean_name, true),
+                        self.to_rust_variant_name(&clean_name, false),
+                    )
                 };
+                variant_base_names.push((base_name.clone(), unstripped_name));
                 let rust_name = self.ensure_unique_variant_name(base_name, &mut used_variant_names);
 
                 // Use the discriminator value as-is from the schema
@@ -5371,6 +5382,42 @@ impl SchemaAnalyzer {
                     discriminator_field_required,
                     schema_ref: format!("inline_{variant_index}"),
                 });
+            }
+        }
+
+        // `Pinned(PinnedEvent)` beside `PinnedArticle` reads as the parent of
+        // its sibling, so a name shortened onto the start of a sibling that
+        // never had the suffix keeps `Event`.
+        let keeps_event_suffix = |index: usize| {
+            let (stripped, unstripped) = &variant_base_names[index];
+            stripped != unstripped
+                && variant_base_names
+                    .iter()
+                    .enumerate()
+                    .any(|(other, sibling)| {
+                        other != index
+                            && sibling.0 == sibling.1
+                            && sibling
+                                .0
+                                .strip_prefix(stripped.as_str())
+                                .is_some_and(|rest| {
+                                    rest.chars().next().is_none_or(|next| {
+                                        next.is_uppercase() || next.is_ascii_digit()
+                                    })
+                                })
+                    })
+        };
+        if (0..variants.len()).any(keeps_event_suffix) {
+            let mut used_variant_names = std::collections::HashSet::new();
+            for (index, variant) in variants.iter_mut().enumerate() {
+                let (stripped, unstripped) = &variant_base_names[index];
+                let base_name = if keeps_event_suffix(index) {
+                    unstripped.clone()
+                } else {
+                    stripped.clone()
+                };
+                variant.rust_name =
+                    self.ensure_unique_variant_name(base_name, &mut used_variant_names);
             }
         }
 
@@ -6360,7 +6407,7 @@ impl SchemaAnalyzer {
         result
     }
 
-    fn to_rust_variant_name(&self, schema_name: &str) -> String {
+    fn to_rust_variant_name(&self, schema_name: &str, strip_event_suffix: bool) -> String {
         // Convert "ResponseCreatedEvent" to "Created", "UserStatus" to "UserStatus", etc.
         let mut name = schema_name;
 
@@ -6370,7 +6417,7 @@ impl SchemaAnalyzer {
         }
 
         // Remove common suffixes
-        if name.ends_with("Event") && name.len() > 5 {
+        if strip_event_suffix && name.ends_with("Event") && name.len() > 5 {
             name = &name[..name.len() - 5]; // Remove "Event"
         }
 
