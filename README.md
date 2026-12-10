@@ -1142,6 +1142,9 @@ enabled = true
 max_body_bytes = 2097152
 max_errors = 16
 
+[server.validation.operation_max_body_bytes]
+uploadFile = 10485760                   # max_body_bytes for one operation ID
+
 [client]
 operations = [                          # absent or empty means every client operation
   "createResponse",

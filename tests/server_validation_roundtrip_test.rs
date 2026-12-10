@@ -105,6 +105,7 @@ fn generated_and_handwritten_clients_round_trip_validation_problems_over_http() 
                 enabled: true,
                 max_body_bytes: 128,
                 max_errors: 4,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()

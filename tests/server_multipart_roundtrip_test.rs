@@ -43,6 +43,7 @@ fn generated_client_and_server_round_trip_typed_multipart() {
                 enabled: true,
                 max_body_bytes: 1024,
                 max_errors: 4,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()
@@ -239,6 +240,7 @@ fn generated_server_compiles_with_a_schema_named_like_the_file_type() {
                 enabled: true,
                 max_body_bytes: 1024,
                 max_errors: 4,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()
