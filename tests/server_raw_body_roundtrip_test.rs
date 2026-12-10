@@ -87,6 +87,7 @@ fn generated_client_and_server_round_trip_bounded_raw_bodies(validation_enabled:
             enabled: validation_enabled,
             max_body_bytes: 8,
             max_errors: 2,
+            operation_max_body_bytes: Default::default(),
         },
     };
     let config = GeneratorConfig {
@@ -342,6 +343,7 @@ fn storyden_generated_client_round_trips_raw_bodies_through_generated_server() {
                 enabled: false,
                 max_body_bytes: 32,
                 max_errors: 2,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()

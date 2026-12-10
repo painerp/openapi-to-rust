@@ -13,6 +13,20 @@ max_body_bytes = 2097152
 max_errors = 16
 ```
 
+One operation can carry its own body limit, for example an upload:
+
+```toml
+[server.validation.operation_max_body_bytes]
+uploadFile = 10485760
+```
+
+Each key is the exact operation ID of a selected operation, not a `METHOD /path`
+or `tag:` selector, and accepts the same range as `max_body_bytes`. The limit
+counts the whole request body, so for multipart it includes the part headers.
+Operations without an entry keep `max_body_bytes`. An entry for an operation
+with a custom HTTP method is a generation error. Like `max_body_bytes`, the
+limits also apply when validation is disabled.
+
 Validation is enabled by default. `max_body_bytes` accepts 1 through 67,108,864
 bytes; `max_errors` accepts 1 through 100. These bounds are checked both while
 loading TOML and at the code-generation boundary for programmatically-created

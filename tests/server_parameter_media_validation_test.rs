@@ -64,6 +64,7 @@ fn generated_parameters_and_form_are_typed_validated_and_redacted() {
                 enabled: true,
                 max_body_bytes: 96,
                 max_errors: 8,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()

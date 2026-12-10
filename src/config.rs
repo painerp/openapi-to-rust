@@ -322,6 +322,9 @@ pub struct ServerValidationSection {
     pub max_body_bytes: usize,
     /// Maximum number of normalized violations returned to a client.
     pub max_errors: usize,
+    /// `max_body_bytes` for single operations, keyed by operation ID.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub operation_max_body_bytes: BTreeMap<String, usize>,
 }
 
 impl Default for ServerValidationSection {
@@ -330,6 +333,7 @@ impl Default for ServerValidationSection {
             enabled: true,
             max_body_bytes: 2_097_152,
             max_errors: 16,
+            operation_max_body_bytes: Default::default(),
         }
     }
 }
@@ -833,6 +837,13 @@ impl ConfigFile {
                     "server.validation.max_body_bytes: max_body_bytes must be between 1 and 67108864"
                         .to_string(),
                 );
+            }
+            for (operation, max_body_bytes) in &server.validation.operation_max_body_bytes {
+                if !(1..=67_108_864).contains(max_body_bytes) {
+                    errors.push(format!(
+                        "server.validation.operation_max_body_bytes: `{operation}` must be between 1 and 67108864"
+                    ));
+                }
             }
             if !(1..=100).contains(&server.validation.max_errors) {
                 errors.push(

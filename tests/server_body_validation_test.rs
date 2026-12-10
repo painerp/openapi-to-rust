@@ -60,11 +60,13 @@ fn programmatic_validation_limits_are_checked_at_generation_boundary() {
             enabled: true,
             max_body_bytes: 96,
             max_errors: 0,
+            operation_max_body_bytes: Default::default(),
         },
         ServerValidationSection {
             enabled: true,
             max_body_bytes: 0,
             max_errors: 2,
+            operation_max_body_bytes: Default::default(),
         },
     ] {
         let config = GeneratorConfig {
@@ -343,6 +345,7 @@ fn generated_json_pipeline_validates_before_invoking_the_api() {
                 enabled: true,
                 max_body_bytes: 96,
                 max_errors: 2,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()

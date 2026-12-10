@@ -8,6 +8,8 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- `server.validation.operation_max_body_bytes` sets the request-body limit of
+  single operations, so an upload can accept more than the rest of the server.
 - Opt-in `generator.non_exhaustive_enums` marks generated string and union
   model enums as non-exhaustive for downstream Rust matches (#125).
 - Opt-in `generator.extensible_enums` preserves unknown strings in multi-value

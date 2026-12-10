@@ -286,6 +286,8 @@ pub enum ServerCodegenError {
     },
     #[error("request validation: {0}")]
     Validation(String),
+    #[error("server.validation.operation_max_body_bytes: {0}")]
+    OperationBodyLimit(String),
     #[error(
         "cannot generate Axum extraction for `{operation_id}` {location} parameter `{parameter}`: only scalar schema serialization is currently supported"
     )]
@@ -492,6 +494,17 @@ impl<'a> ServerCodegen<'a> {
                 "max_body_bytes must be between 1 and 67108864".to_string(),
             ));
         }
+        if let Some((operation, _)) = self
+            .server
+            .validation
+            .operation_max_body_bytes
+            .iter()
+            .find(|(_, max_body_bytes)| !(1..=67_108_864).contains(*max_body_bytes))
+        {
+            return Err(ServerCodegenError::OperationBodyLimit(format!(
+                "`{operation}` must be between 1 and 67108864"
+            )));
+        }
 
         let index = OperationIndex::from_analysis(self.analysis);
         let selectors: Vec<Selector> = self
@@ -518,6 +531,25 @@ impl<'a> ServerCodegen<'a> {
                 return Err(ServerCodegenError::RawResponseOperationNotSelected(
                     operation.operation_id,
                 ));
+            }
+        }
+        for operation in self.server.validation.operation_max_body_bytes.keys() {
+            let Some(selected) = resolution
+                .operations
+                .iter()
+                .find(|selected| &selected.operation_id == operation)
+            else {
+                return Err(ServerCodegenError::OperationBodyLimit(format!(
+                    "`{operation}` must also be selected by server.operations"
+                )));
+            };
+            // Custom methods share one dispatcher per path, which has no
+            // route of its own to carry the limit.
+            if axum_method_call(&selected.method).is_none() {
+                return Err(ServerCodegenError::OperationBodyLimit(format!(
+                    "`{operation}` uses the custom method `{}`, which cannot carry its own limit",
+                    selected.method
+                )));
             }
         }
 
@@ -1458,7 +1490,18 @@ impl<'a> ServerCodegen<'a> {
             let handler = format_ident!("{}_handler", op.operation_id.to_snake_case());
             let path = openapi_to_axum_path(&op.path)?;
             if let Some(method_call) = axum_method_call(&op.method) {
-                routes.push(quote! { .route(#path, ::axum::routing::#method_call(#handler::<T>)) });
+                // The operation's own limit sits inside the router-wide one, so it wins.
+                let body_limit = self
+                    .server
+                    .validation
+                    .operation_max_body_bytes
+                    .get(&op.operation_id)
+                    .map(|max_body_bytes| {
+                        quote! { .layer(::axum::extract::DefaultBodyLimit::max(#max_body_bytes)) }
+                    });
+                routes.push(quote! {
+                    .route(#path, ::axum::routing::#method_call(#handler::<T>)#body_limit)
+                });
             } else {
                 custom_by_path
                     .entry(path)
@@ -1500,6 +1543,15 @@ impl<'a> ServerCodegen<'a> {
 
             #(#handlers)*
         })
+    }
+
+    fn max_body_bytes(&self, op: &OperationInfo) -> usize {
+        self.server
+            .validation
+            .operation_max_body_bytes
+            .get(&op.operation_id)
+            .copied()
+            .unwrap_or(self.server.validation.max_body_bytes)
     }
 
     fn emit_axum_handler(
@@ -1980,7 +2032,7 @@ impl<'a> ServerCodegen<'a> {
             if let Some((decoder, media_type)) = transport_body {
                 extractors.push(quote! { __request: ::axum::extract::Request });
                 let required = op.request_body_required;
-                let max_body_bytes = self.server.validation.max_body_bytes;
+                let max_body_bytes = self.max_body_bytes(op);
                 body_decode = quote! {
                     let body: ::std::option::Option<#body_ty_tokens> =
                         match super::validation::#decoder(
@@ -2266,7 +2318,7 @@ impl<'a> ServerCodegen<'a> {
                         ))
                     })?;
                 let required = op.request_body_required;
-                let max_body_bytes = self.server.validation.max_body_bytes;
+                let max_body_bytes = self.max_body_bytes(op);
                 body_decode = if required {
                     quote! {
                         let body: #body_ty_tokens = match super::validation::decode_json_body::<#body_ty_tokens>(
@@ -2318,7 +2370,7 @@ impl<'a> ServerCodegen<'a> {
                 let allowed_fields = self.form_field_names(op)?;
                 let required_fields = self.form_required_field_names(op)?;
                 let required = op.request_body_required;
-                let max_body_bytes = self.server.validation.max_body_bytes;
+                let max_body_bytes = self.max_body_bytes(op);
                 body_decode = quote! {
                     let body: ::std::option::Option<#body_ty_tokens> =
                         match super::validation::decode_form_body::<#body_ty_tokens>(
