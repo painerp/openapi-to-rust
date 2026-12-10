@@ -1644,8 +1644,8 @@ impl<'a> ServerCodegen<'a> {
                 quote! {
                     let __q: #query_ident = match #decode_ident(__raw_query.as_deref()) {
                         Ok(query) => query,
-                        Err(_) => return ::axum::response::IntoResponse::into_response(
-                            super::validation::malformed_parameter("/query")
+                        Err((location, _)) => return ::axum::response::IntoResponse::into_response(
+                            super::validation::malformed_parameter(location)
                         ),
                     };
                 }
@@ -1653,7 +1653,7 @@ impl<'a> ServerCodegen<'a> {
                 quote! {
                     let __q: #query_ident = match #decode_ident(__raw_query.as_deref()) {
                         Ok(query) => query,
-                        Err(message) => return ::axum::response::IntoResponse::into_response(
+                        Err((_, message)) => return ::axum::response::IntoResponse::into_response(
                             (
                                 ::axum::http::StatusCode::BAD_REQUEST,
                                 ::axum::Json(::serde_json::json!({ "error": message })),
@@ -3218,7 +3218,15 @@ impl<'a> ServerCodegen<'a> {
                         .transpose()?;
                 },
             };
-            decoders.push(decoder);
+            // Each parameter decodes on its own so a failure names its location.
+            let location = parameter_location("query", &parameter.name);
+            decoders.push(quote! {
+                let #field_ident = (|| -> ::std::result::Result<::std::option::Option<#field_type>, String> {
+                    #decoder
+                    Ok(#field_ident)
+                })()
+                .map_err(|message| (#location, message))?;
+            });
         }
         let doc = format!(
             " Query parameters for `{} {}` (operationId `{}`).",
@@ -3233,9 +3241,9 @@ impl<'a> ServerCodegen<'a> {
 
             fn #decode_ident(
                 raw: ::std::option::Option<&str>,
-            ) -> ::std::result::Result<#ident, String> {
+            ) -> ::std::result::Result<#ident, (&'static str, String)> {
                 if let Some(raw) = raw {
-                    __validate_urlencoded(raw)?;
+                    __validate_urlencoded(raw).map_err(|message| ("/query", message))?;
                 }
                 let __pairs = __query_pairs(raw);
                 #(#decoders)*

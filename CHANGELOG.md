@@ -14,6 +14,11 @@ when correcting output that was wrong or incomplete on the wire.
   enums. Named overrides can keep individual enums closed or open singleton
   enums and const tags (#126).
 
+### Fixed
+
+- Generated Axum servers report a query value that cannot be decoded at its own
+  parameter, such as `/query/limit`, instead of at `/query`.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added
