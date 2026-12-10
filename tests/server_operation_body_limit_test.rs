@@ -52,6 +52,7 @@ fn server(limits: &[(&str, usize)]) -> ServerSection {
             "replaceNote".into(),
         ],
         prune_models: true,
+        handlers: Default::default(),
         validation: ServerValidationSection {
             max_body_bytes: 1024,
             operation_max_body_bytes: limits

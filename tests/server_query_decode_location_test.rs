@@ -32,6 +32,7 @@ fn run(validation_enabled: bool, assertions: &str) {
             raw_response_operations: vec![],
             operations: vec!["listItems".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: validation_enabled,
                 ..Default::default()

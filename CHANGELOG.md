@@ -8,6 +8,14 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- Opt-in `server.handlers.request_parts` passes the request's method, URI,
+  headers, and extensions to every generated Axum trait method, so a handler
+  can read what middleware resolved.
+- Opt-in `server.handlers.errors` gives every generated Axum trait an associated
+  `Error: IntoResponse` type and makes its methods return `Result`, so a handler
+  can use `?` for failures outside its declared responses.
+- `server.validation.operation_max_body_bytes` sets the request-body limit of
+  single operations, so an upload can accept more than the rest of the server.
 - Opt-in `generator.non_exhaustive_enums` marks generated string and union
   model enums as non-exhaustive for downstream Rust matches (#125).
 - Opt-in `generator.extensible_enums` preserves unknown strings in multi-value

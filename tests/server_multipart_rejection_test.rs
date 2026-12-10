@@ -35,10 +35,12 @@ fn generate(validation_enabled: bool) -> tempfile::TempDir {
             raw_response_operations: vec![],
             operations: vec!["uploadFile".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: validation_enabled,
                 max_body_bytes: 1024,
                 max_errors: 4,
+                operation_max_body_bytes: Default::default(),
             },
         }),
         ..Default::default()

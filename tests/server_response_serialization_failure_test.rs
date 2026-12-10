@@ -51,6 +51,7 @@ fn unserializable_json_body_is_a_500_not_the_declared_status() {
             raw_response_operations: vec![],
             operations: vec!["getShape".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection::default(),
         }),
         ..Default::default()
