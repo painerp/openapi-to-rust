@@ -307,9 +307,27 @@ pub struct ServerSection {
     /// the union of both operation sets plus configured streaming event roots.
     #[serde(default)]
     pub prune_models: bool,
+    /// Opt-in additions to the generated handler trait signatures.
+    #[serde(default, skip_serializing_if = "ServerHandlersSection::is_default")]
+    pub handlers: ServerHandlersSection,
     /// Runtime request validation policy for generated server scaffolding.
     #[serde(default)]
     pub validation: ServerValidationSection,
+}
+
+/// Opt-in additions to the generated handler trait signatures.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+pub struct ServerHandlersSection {
+    /// Pass the request's `http::request::Parts` (method, URI, headers and
+    /// extensions) to every trait method as its first argument.
+    pub request_parts: bool,
+}
+
+impl ServerHandlersSection {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
 }
 
 /// Limits and policy for generated request validation.

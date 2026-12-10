@@ -101,6 +101,7 @@ fn positional_items_reach_the_server_validator_as_prefix_items() {
         raw_response_operations: vec![],
         operations: vec!["example".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: ServerValidationSection::default(),
     };
     let config = GeneratorConfig {

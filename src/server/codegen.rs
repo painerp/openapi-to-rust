@@ -287,6 +287,13 @@ pub enum ServerCodegenError {
     #[error("request validation: {0}")]
     Validation(String),
     #[error(
+        "server.handlers.request_parts: `{operation_id}` parameter `{parameter}` also maps to the Rust argument `request_parts`; rename it with an overlay or turn the option off"
+    )]
+    RequestPartsNameCollision {
+        operation_id: String,
+        parameter: String,
+    },
+    #[error(
         "cannot generate Axum extraction for `{operation_id}` {location} parameter `{parameter}`: only scalar schema serialization is currently supported"
     )]
     UnsupportedParameterSerialization {
@@ -1515,6 +1522,20 @@ impl<'a> ServerCodegen<'a> {
         let mut extractors: Vec<TokenStream> =
             vec![quote! { ::axum::extract::State(api): ::axum::extract::State<T> }];
         let mut call_args: Vec<TokenStream> = Vec::new();
+        if self.server.handlers.request_parts {
+            if let Some(parameter) = op
+                .parameters
+                .iter()
+                .find(|parameter| self.parameter_ident(parameter) == "request_parts")
+            {
+                return Err(ServerCodegenError::RequestPartsNameCollision {
+                    operation_id: op.operation_id.clone(),
+                    parameter: parameter.name.clone(),
+                });
+            }
+            extractors.push(quote! { __request_parts: ::axum::http::request::Parts });
+            call_args.push(quote! { __request_parts });
+        }
 
         // Path parameters. With validation enabled, extract by wire name so
         // declaration order cannot drift from the route template and all
@@ -2485,6 +2506,9 @@ impl<'a> ServerCodegen<'a> {
         // This mirrors what the router handler extracts so positional
         // ordering matches the call site exactly.
         let mut params: Vec<TokenStream> = Vec::new();
+        if self.server.handlers.request_parts {
+            params.push(quote! { request_parts: ::axum::http::request::Parts });
+        }
         for p in &op.parameters {
             if p.location == "path" {
                 let ident = self.parameter_ident(p);

@@ -53,6 +53,7 @@ fn response_enums_avoid_retained_model_names_and_compile() {
         // Reverse lexical order to verify allocation is not selector-order dependent.
         operations: vec!["listThings".into(), "getThing".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: ServerValidationSection {
             enabled: false,
             ..Default::default()

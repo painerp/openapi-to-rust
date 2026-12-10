@@ -75,6 +75,7 @@ fn programmatic_validation_limits_are_checked_at_generation_boundary() {
                 raw_response_operations: vec![],
                 operations: vec!["createPayload".into()],
                 prune_models: true,
+                handlers: Default::default(),
                 validation,
             }),
             ..Default::default()
@@ -111,6 +112,7 @@ fn xml_request_media_is_accepted_as_text_during_server_generation() {
         raw_response_operations: vec![],
         operations: vec!["postXml".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -153,6 +155,7 @@ fn typed_multipart_request_generates_axum_extraction() {
         raw_response_operations: vec![],
         operations: vec!["uploadFile".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -205,6 +208,7 @@ fn typed_multipart_additional_properties_are_rejected() {
         raw_response_operations: vec![],
         operations: vec!["uploadMap".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -238,6 +242,7 @@ fn unsupported_request_media_is_rejected_during_server_generation() {
         raw_response_operations: vec![],
         operations: vec!["postCustom".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -275,6 +280,7 @@ fn cyclic_multipart_aliases_are_rejected_without_recursing() {
         raw_response_operations: vec![],
         operations: vec!["uploadCycle".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -307,6 +313,7 @@ fn schema_less_request_content_is_rejected_during_server_generation() {
         raw_response_operations: vec![],
         operations: vec!["triggerAction".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -339,6 +346,7 @@ fn generated_json_pipeline_validates_before_invoking_the_api() {
             raw_response_operations: vec![],
             operations: vec!["createPayload".into(), "maybePayload".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: true,
                 max_body_bytes: 96,

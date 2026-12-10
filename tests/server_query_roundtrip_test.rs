@@ -273,6 +273,7 @@ fn generated_client_and_server_round_trip_typed_query_parameters() {
         raw_response_operations: vec![],
         operations: vec!["queryRoundTrip".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -601,6 +602,7 @@ fn server_generation_error(spec: Value) -> String {
         raw_response_operations: vec![],
         operations: vec!["badQuery".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {

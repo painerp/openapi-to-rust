@@ -260,6 +260,33 @@ Two complete examples are in the repo:
 - [`examples/server-openai-responses`](examples/server-openai-responses/) — `createResponse` + `listInputItems` + `usage-costs` (multi-tag, body + SSE, four query params, required param 400)
 - [`examples/server-anthropic-messages`](examples/server-anthropic-messages/) — `messages_post` with a small overlay that declares `text/event-stream` on the 200 (Anthropic's published spec omits it)
 
+### Read the request in a handler
+
+Trait methods receive only the inputs the operation declares. Opt in to also
+receive the request's method, URI, headers, and extensions:
+
+```toml
+[server.handlers]
+request_parts = true
+```
+
+Every trait method then takes `request_parts: axum::http::request::Parts` as its
+first argument. Extensions are how middleware hands a value to a handler, for
+example the caller an authentication layer resolved:
+
+```rust
+async fn get_account(&self, request_parts: Parts, id: String) -> GetAccountResponse {
+    let Some(caller) = request_parts.extensions.get::<Caller>() else {
+        return GetAccountResponse::Unauthorized;
+    };
+    // ...
+}
+```
+
+The parts are what Axum hands the route: under `Router::nest` the URI is the
+path below the mount point. A parameter that would itself become the argument
+`request_parts` is a generation error.
+
 ### Stream downloads and set response headers in Axum
 
 Opt an operation into raw success responses when its handler needs to send a
@@ -1078,6 +1105,9 @@ operations = [                          # selectors: operationId | "METHOD /path
 raw_response_operations = []            # selected operation IDs with raw Axum success responses
 prune_models = false                    # drop schemas outside the combined selected
                                         # client/server operation closure
+
+[server.handlers]
+request_parts = false                   # pass http::request::Parts to every trait method
 
 [server.validation]
 enabled = true

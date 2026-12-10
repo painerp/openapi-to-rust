@@ -250,6 +250,7 @@ fn server_config() -> ServerSection {
         raw_response_operations: vec![],
         operations: vec!["listItems".into(), "streamItems".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     }
 }
@@ -260,6 +261,7 @@ fn plain_server_config() -> ServerSection {
         raw_response_operations: vec![],
         operations: vec!["listItems".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     }
 }
@@ -312,6 +314,7 @@ fn multipart_server_enables_axum_multipart_feature() {
                 raw_response_operations: vec![],
                 operations: vec!["uploadPayload".into()],
                 prune_models: false,
+                handlers: Default::default(),
                 validation: Default::default(),
             }),
             ..Default::default()
@@ -346,6 +349,7 @@ fn multipart_client_and_server_compile_for_every_binary_strategy() {
                     raw_response_operations: vec![],
                     operations: vec!["uploadPayload".into()],
                     prune_models: false,
+                    handlers: Default::default(),
                     validation: ServerValidationSection {
                         enabled: false,
                         ..Default::default()

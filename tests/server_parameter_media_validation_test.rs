@@ -60,6 +60,7 @@ fn generated_parameters_and_form_are_typed_validated_and_redacted() {
             raw_response_operations: vec![],
             operations: vec!["checkItem".into(), "submitForm".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: true,
                 max_body_bytes: 96,
@@ -229,6 +230,7 @@ fn simple_array_header_is_typed_for_client_and_server() {
         raw_response_operations: vec![],
         operations: vec!["getAttributes".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -303,6 +305,7 @@ fn unconstrained_parameter_still_has_a_compiled_validation_target() {
         raw_response_operations: vec![],
         operations: vec!["anything".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {

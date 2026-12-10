@@ -38,6 +38,7 @@ fn generated_client_and_server_round_trip_typed_multipart() {
             raw_response_operations: vec![],
             operations: vec!["uploadFile".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: true,
                 max_body_bytes: 1024,
@@ -233,6 +234,7 @@ fn generated_server_compiles_with_a_schema_named_like_the_file_type() {
             raw_response_operations: vec![],
             operations: vec!["uploadFile".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: true,
                 max_body_bytes: 1024,
