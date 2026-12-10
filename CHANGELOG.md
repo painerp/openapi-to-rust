@@ -8,6 +8,9 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- Opt-in `server.handlers.parameter_defaults` passes an optional scalar query
+  parameter whose schema declares a `default` to the generated Axum trait method
+  as a plain value, filled with that default when the request omits it.
 - Opt-in `server.handlers.request_parts` passes the request's method, URI,
   headers, and extensions to every generated Axum trait method, so a handler
   can read what middleware resolved.

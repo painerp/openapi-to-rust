@@ -24,6 +24,7 @@ pub(crate) struct ValidationTarget {
 
 #[derive(Debug, Clone)]
 pub(crate) struct ValidationBundle {
+    validators: std::sync::Arc<jsonschema::ValidatorMap>,
     pub(crate) document_json: String,
     pub(crate) draft: ValidationDraft,
     pub(crate) targets: Vec<ValidationTarget>,
@@ -31,6 +32,13 @@ pub(crate) struct ValidationBundle {
 }
 
 impl ValidationBundle {
+    /// Whether `value` satisfies the schema compiled for `target`.
+    pub(crate) fn accepts(&self, target: &ValidationTarget, value: &Value) -> bool {
+        self.validators
+            .get(&target.pointer)
+            .is_some_and(|validator| validator.is_valid(value))
+    }
+
     #[allow(dead_code)]
     pub(crate) fn target_for(
         &self,
@@ -216,6 +224,7 @@ pub(crate) fn prepare_validation_bundle(
     }
 
     Ok(ValidationBundle {
+        validators: std::sync::Arc::new(validators),
         document_json: serde_json::to_string(&document)?,
         draft,
         targets,
