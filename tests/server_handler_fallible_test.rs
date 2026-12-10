@@ -3,7 +3,7 @@ use openapi_to_rust::{CodeGenerator, GeneratorConfig, SchemaAnalyzer};
 use serde_json::json;
 use std::process::Command;
 
-/// `server.handlers.errors` lets a trait method return its own error, which the
+/// `server.handlers.fallible` lets a trait method return its own error, which the
 /// generated handler turns into the response.
 #[test]
 fn trait_methods_return_results_when_enabled() {
@@ -41,7 +41,7 @@ fn trait_methods_return_results_when_enabled() {
             operations: vec!["getItem".into(), "ping".into()],
             prune_models: true,
             handlers: ServerHandlersSection {
-                errors: true,
+                fallible: true,
                 ..Default::default()
             },
             validation: Default::default(),
@@ -147,9 +147,9 @@ mod tests {
 }
 
 #[test]
-fn errors_option_parses_from_toml() {
+fn fallible_option_parses_from_toml() {
     let parsed: ServerSection =
-        toml::from_str("framework = \"axum\"\n[handlers]\nerrors = true\n").unwrap();
-    assert!(parsed.handlers.errors);
+        toml::from_str("framework = \"axum\"\n[handlers]\nfallible = true\n").unwrap();
+    assert!(parsed.handlers.fallible);
     assert!(!parsed.handlers.request_parts);
 }

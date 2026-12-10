@@ -295,7 +295,7 @@ in to an error type per trait:
 
 ```toml
 [server.handlers]
-errors = true
+fallible = true
 ```
 
 Each trait then declares `type Error: IntoResponse`, and its methods return
@@ -1135,7 +1135,7 @@ prune_models = false                    # drop schemas outside the combined sele
 
 [server.handlers]
 request_parts = false                   # pass http::request::Parts to every trait method
-errors = false                          # trait methods return Result<_, Self::Error>
+fallible = false                        # trait methods return Result<_, Self::Error>
 
 [server.validation]
 enabled = true

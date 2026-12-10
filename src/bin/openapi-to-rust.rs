@@ -1076,7 +1076,7 @@ fn print_server_hint(
     eprintln!();
     eprintln!("   #[async_trait::async_trait]");
     eprintln!("   impl {trait_name} for AppState {{");
-    let return_ty = if server.handlers.errors {
+    let return_ty = if server.handlers.fallible {
         eprintln!("       type Error = std::convert::Infallible; // or your own IntoResponse type");
         eprintln!();
         format!("Result<{response_ty}, Self::Error>")

@@ -2492,7 +2492,7 @@ impl<'a> ServerCodegen<'a> {
             }
         });
 
-        let respond = if self.server.handlers.errors {
+        let respond = if self.server.handlers.fallible {
             quote! {
                 match api.#trait_method(#(#call_args),*).await {
                     Ok(response) => ::axum::response::IntoResponse::into_response(response),
@@ -2592,7 +2592,7 @@ impl<'a> ServerCodegen<'a> {
             .map(|op| self.emit_method_sig(op, response_enum_names))
             .collect();
         let doc = format!(" Operations under the `{tag}` tag.");
-        let error_type = self.server.handlers.errors.then(|| {
+        let error_type = self.server.handlers.fallible.then(|| {
             quote! {
                 /// What a method returns when it cannot produce one of its declared responses.
                 type Error: ::axum::response::IntoResponse;
@@ -2683,7 +2683,7 @@ impl<'a> ServerCodegen<'a> {
             .map(|s| format!(" {s}"))
             .unwrap_or_default();
         let route_doc = format!(" `{} {}`", op.method, op.path);
-        let return_ty = if self.server.handlers.errors {
+        let return_ty = if self.server.handlers.fallible {
             quote! { ::std::result::Result<#response_ty, Self::Error> }
         } else {
             quote! { #response_ty }

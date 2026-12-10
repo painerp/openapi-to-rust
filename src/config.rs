@@ -324,7 +324,7 @@ pub struct ServerHandlersSection {
     pub request_parts: bool,
     /// Give every trait an associated `Error: IntoResponse` type and make its
     /// methods return `Result<_, Self::Error>`.
-    pub errors: bool,
+    pub fallible: bool,
 }
 
 impl ServerHandlersSection {
