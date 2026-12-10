@@ -1076,7 +1076,14 @@ fn print_server_hint(
     eprintln!();
     eprintln!("   #[async_trait::async_trait]");
     eprintln!("   impl {trait_name} for AppState {{");
-    eprintln!("       async fn {method}(&self{parts_param}{body_param}) -> {response_ty} {{");
+    let return_ty = if server.handlers.fallible {
+        eprintln!("       type Error = std::convert::Infallible; // or your own IntoResponse type");
+        eprintln!();
+        format!("Result<{response_ty}, Self::Error>")
+    } else {
+        response_ty.clone()
+    };
+    eprintln!("       async fn {method}(&self{parts_param}{body_param}) -> {return_ty} {{");
     eprintln!("           todo!()");
     eprintln!("       }}");
     eprintln!("   }}");

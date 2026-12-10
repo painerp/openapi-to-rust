@@ -49,6 +49,7 @@ fn trait_methods_receive_request_parts_when_enabled() {
             prune_models: true,
             handlers: ServerHandlersSection {
                 request_parts: true,
+                ..Default::default()
             },
             validation: Default::default(),
         }),
@@ -205,6 +206,7 @@ fn a_parameter_named_like_the_argument_is_a_generation_error() {
             prune_models: true,
             handlers: ServerHandlersSection {
                 request_parts: true,
+                ..Default::default()
             },
             validation: Default::default(),
         }),

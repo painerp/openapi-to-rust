@@ -2397,6 +2397,21 @@ impl<'a> ServerCodegen<'a> {
             }
         });
 
+        let respond = if self.server.handlers.fallible {
+            quote! {
+                match api.#trait_method(#(#call_args),*).await {
+                    Ok(response) => ::axum::response::IntoResponse::into_response(response),
+                    Err(error) => ::axum::response::IntoResponse::into_response(error),
+                }
+            }
+        } else {
+            quote! {
+                ::axum::response::IntoResponse::into_response(
+                    api.#trait_method(#(#call_args),*).await,
+                )
+            }
+        };
+
         // Handler returns `axum::response::Response` so the required-
         // param short-circuit (400 BadRequest) and the trait method's
         // typed response enum (via IntoResponse) can both flow out
@@ -2415,9 +2430,7 @@ impl<'a> ServerCodegen<'a> {
                 #(#query_validation_checks)*
                 #(#parameter_decode_checks)*
                 #body_decode
-                ::axum::response::IntoResponse::into_response(
-                    api.#trait_method(#(#call_args),*).await,
-                )
+                #respond
             }
         })
     }
@@ -2484,10 +2497,17 @@ impl<'a> ServerCodegen<'a> {
             .map(|op| self.emit_method_sig(op, response_enum_names))
             .collect();
         let doc = format!(" Operations under the `{tag}` tag.");
+        let error_type = self.server.handlers.fallible.then(|| {
+            quote! {
+                /// What a method returns when it cannot produce one of its declared responses.
+                type Error: ::axum::response::IntoResponse;
+            }
+        });
         quote! {
             #[doc = #doc]
             #[async_trait::async_trait]
             pub trait #trait_ident: Send + Sync + 'static {
+                #error_type
                 #(#methods)*
             }
         }
@@ -2568,12 +2588,17 @@ impl<'a> ServerCodegen<'a> {
             .map(|s| format!(" {s}"))
             .unwrap_or_default();
         let route_doc = format!(" `{} {}`", op.method, op.path);
+        let return_ty = if self.server.handlers.fallible {
+            quote! { ::std::result::Result<#response_ty, Self::Error> }
+        } else {
+            quote! { #response_ty }
+        };
 
         quote! {
             #[doc = #summary_doc]
             #[doc = ""]
             #[doc = #route_doc]
-            async fn #name(&self, #(#params),*) -> #response_ty;
+            async fn #name(&self, #(#params),*) -> #return_ty;
         }
     }
 

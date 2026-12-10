@@ -8,6 +8,9 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- Opt-in `server.handlers.fallible` gives every generated Axum trait an associated
+  `Error: IntoResponse` type and makes its methods return `Result`, so a handler
+  can use `?` for failures outside its declared responses.
 - Opt-in `server.handlers.request_parts` passes the request's method, URI,
   headers, and extensions to every generated Axum trait method, so a handler
   can read what middleware resolved.

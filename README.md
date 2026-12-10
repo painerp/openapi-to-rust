@@ -287,6 +287,33 @@ The parts are what Axum hands the route: under `Router::nest` the URI is the
 path below the mount point. A parameter that would itself become the argument
 `request_parts` is a generation error.
 
+### Return an error from a handler
+
+A trait method returns its response enum, so a failure that is none of the
+declared responses, such as a lost database connection, has nowhere to go. Opt
+in to an error type per trait:
+
+```toml
+[server.handlers]
+fallible = true
+```
+
+Each trait then declares `type Error: IntoResponse`, and its methods return
+`Result<_, Self::Error>`. The generated handler sends the error's own response,
+which is yours to keep within the OpenAPI document:
+
+```rust
+#[async_trait::async_trait]
+impl AccountsApi for App {
+    type Error = AppError;
+
+    async fn get_account(&self, id: String) -> Result<GetAccountResponse, AppError> {
+        let account = self.store.load(&id).await?;
+        Ok(GetAccountResponse::Ok(account))
+    }
+}
+```
+
 ### Stream downloads and set response headers in Axum
 
 Opt an operation into raw success responses when its handler needs to send a
@@ -1108,6 +1135,7 @@ prune_models = false                    # drop schemas outside the combined sele
 
 [server.handlers]
 request_parts = false                   # pass http::request::Parts to every trait method
+fallible = false                        # trait methods return Result<_, Self::Error>
 
 [server.validation]
 enabled = true
