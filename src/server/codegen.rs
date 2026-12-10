@@ -2007,7 +2007,9 @@ impl<'a> ServerCodegen<'a> {
             } else if typed_multipart {
                 extractors.push(quote! { __request: ::axum::extract::Request });
                 let Some(RequestBodyContent::Multipart {
-                    validation_schema, ..
+                    validation_schema,
+                    encoding,
+                    ..
                 }) = &op.request_body
                 else {
                     return Err(ServerCodegenError::Internal(
@@ -2076,6 +2078,52 @@ impl<'a> ServerCodegen<'a> {
                     let binary_slot = format_ident!("__multipart_binary_{}", plan.field_ident);
                     let decode = match plan.kind {
                         MultipartFieldKind::Binary => {
+                            // `encoding.<field>.contentType` lists the media types a file part may have.
+                            let allowed = encoding
+                                .get(&wire_name)
+                                .map(|declared| {
+                                    declared
+                                        .split(',')
+                                        .map(|media_type| {
+                                            media_type
+                                                .split(';')
+                                                .next()
+                                                .unwrap_or_default()
+                                                .trim()
+                                                .to_ascii_lowercase()
+                                        })
+                                        .filter(|media_type| !media_type.is_empty())
+                                        .collect::<Vec<_>>()
+                                })
+                                .unwrap_or_default();
+                            let media_type_check = (!allowed.is_empty()).then(|| {
+                                let rejection = if validation_bundle.is_some() {
+                                    quote! { super::validation::unsupported_media_type() }
+                                } else {
+                                    quote! { (::axum::http::StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported multipart field media type") }
+                                };
+                                quote! {
+                                    // A part without a content type cannot be checked.
+                                    if let Some(media_type) = content_type.as_deref() {
+                                        let media_type = media_type
+                                            .split(';')
+                                            .next()
+                                            .unwrap_or_default()
+                                            .trim()
+                                            .to_ascii_lowercase();
+                                        let allowed: &[&str] = &[#(#allowed),*];
+                                        if !allowed.iter().any(|allowed| {
+                                            *allowed == "*/*"
+                                                || *allowed == media_type
+                                                || allowed.strip_suffix("/*").is_some_and(|kind| {
+                                                    media_type.split('/').next() == Some(kind)
+                                                })
+                                        }) {
+                                            return ::axum::response::IntoResponse::into_response(#rejection);
+                                        }
+                                    }
+                                }
+                            });
                             let content = match self.config.types.binary {
                                 crate::type_mapping::BinaryStrategy::Bytes => quote! { bytes },
                                 crate::type_mapping::BinaryStrategy::VecU8 => {
@@ -2093,6 +2141,7 @@ impl<'a> ServerCodegen<'a> {
                             quote! {
                                 let file_name = field.file_name().map(::std::string::ToString::to_string);
                                 let content_type = field.content_type().map(::std::string::ToString::to_string);
+                                #media_type_check
                                 let bytes = match field.bytes().await {
                                     Ok(bytes) => bytes,
                                     Err(_) => return ::axum::response::IntoResponse::into_response(

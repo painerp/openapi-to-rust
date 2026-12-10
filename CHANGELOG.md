@@ -8,6 +8,9 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- Generated Axum multipart handlers reject a file part whose content type is not
+  among the media types in `encoding.<field>.contentType` with `415`. A part
+  that declares no content type is accepted.
 - Opt-in `generator.non_exhaustive_enums` marks generated string and union
   model enums as non-exhaustive for downstream Rust matches (#125).
 - Opt-in `generator.extensible_enums` preserves unknown strings in multi-value
