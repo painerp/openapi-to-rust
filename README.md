@@ -314,6 +314,28 @@ impl AccountsApi for App {
 }
 ```
 
+### Apply query parameter defaults
+
+An optional query parameter reaches a handler as `Option<T>`, even when its
+schema declares a `default`. Opt in to have the default applied:
+
+```toml
+[server.handlers]
+parameter_defaults = true
+```
+
+An optional scalar query parameter with a `default` then arrives as `T`, filled
+with that default when the request omits it. A value the request does send is
+validated as before, and an empty value (`?limit=`) is not replaced.
+
+The default is read from the parameter's own schema, or from the component
+schema it is a plain `$ref` to. It is applied only where it is certain to decode
+into the handler's type: a boolean, an integer or number that fits, or a string
+or listed enum value on a `type: string` schema. Any other parameter keeps its
+`Option`, including arrays, objects, header and cookie parameters, `allOf`
+wrappers, and a `default` beside a `$ref`. With request validation enabled, a
+default that does not satisfy its own schema is a generation error.
+
 ### Stream downloads and set response headers in Axum
 
 Opt an operation into raw success responses when its handler needs to send a
@@ -1136,6 +1158,7 @@ prune_models = false                    # drop schemas outside the combined sele
 [server.handlers]
 request_parts = false                   # pass http::request::Parts to every trait method
 fallible = false                        # trait methods return Result<_, Self::Error>
+parameter_defaults = false              # optional query parameters arrive with their default
 
 [server.validation]
 enabled = true

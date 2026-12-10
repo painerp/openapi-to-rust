@@ -287,6 +287,13 @@ pub enum ServerCodegenError {
     #[error("request validation: {0}")]
     Validation(String),
     #[error(
+        "server.handlers.parameter_defaults: the default of `{operation_id}` query parameter `{parameter}` does not satisfy its own schema"
+    )]
+    InvalidParameterDefault {
+        operation_id: String,
+        parameter: String,
+    },
+    #[error(
         "server.handlers.request_parts: `{operation_id}` parameter `{parameter}` also maps to the Rust argument `request_parts`; rename it with an overlay or turn the option off"
     )]
     RequestPartsNameCollision {
@@ -1509,6 +1516,57 @@ impl<'a> ServerCodegen<'a> {
         })
     }
 
+    /// The `default` of an optional scalar query parameter, when
+    /// `server.handlers.parameter_defaults` asks for it and the value is
+    /// certain to decode into the parameter's Rust type. Anything else keeps
+    /// its `Option`.
+    fn query_parameter_default<'s>(
+        &'s self,
+        parameter: &'s ParameterInfo,
+    ) -> Option<&'s serde_json::Value> {
+        if !self.server.handlers.parameter_defaults
+            || parameter.required
+            || parameter.location != "query"
+            || parameter.query_serialization.is_some()
+        {
+            return None;
+        }
+        // The schema that declares the default: the parameter's own, or the
+        // component it is a plain reference to.
+        let schema = parameter.validation_schema.as_ref()?;
+        let declaring = match schema.get("$ref") {
+            None => schema,
+            Some(reference) => {
+                let name = reference.as_str()?.strip_prefix("#/components/schemas/")?;
+                &self.analysis.schemas.get(name)?.original
+            }
+        };
+        let default = declaring.get("default")?;
+        let is_string = declaring.get("type").and_then(|ty| ty.as_str()) == Some("string");
+        let fits = match (default, parameter.rust_type.as_str()) {
+            (serde_json::Value::Bool(_), "bool") => true,
+            (serde_json::Value::Number(number), "i32") => number
+                .as_i64()
+                .is_some_and(|value| i32::try_from(value).is_ok()),
+            (serde_json::Value::Number(number), "u32") => number
+                .as_u64()
+                .is_some_and(|value| u32::try_from(value).is_ok()),
+            (serde_json::Value::Number(number), "i64") => number.is_i64(),
+            (serde_json::Value::Number(number), "u64") => number.is_u64(),
+            (serde_json::Value::Number(_), "f64") => true,
+            (serde_json::Value::String(value), _) if is_string => {
+                let is_enum = parameter.enum_values.is_some() || parameter.schema_ref.is_some();
+                let listed = declaring.get("enum").and_then(|values| values.as_array());
+                match listed {
+                    Some(values) => is_enum && values.iter().any(|listed| listed == value.as_str()),
+                    None => !is_enum && parameter.rust_type == "String",
+                }
+            }
+            _ => false,
+        };
+        fits.then_some(default)
+    }
+
     fn emit_axum_handler(
         &self,
         trait_ident: &syn::Ident,
@@ -1749,7 +1807,41 @@ impl<'a> ServerCodegen<'a> {
                             }
                         });
                     }
-                    call_args.push(quote! { __q.#f });
+                    if let Some(default) = self.query_parameter_default(p) {
+                        if let Some(bundle) = validation_bundle
+                            && !bundle
+                                .target_for(&op.operation_id, "query", Some(wire))
+                                .is_some_and(|target| bundle.accepts(target, default))
+                        {
+                            return Err(ServerCodegenError::InvalidParameterDefault {
+                                operation_id: op.operation_id.clone(),
+                                parameter: p.name.clone(),
+                            });
+                        }
+                        let default = default.to_string();
+                        let ty = self.query_parameter_type(p);
+                        let value = format_ident!("__{}_or_default", f);
+                        let contract_error = if validation_bundle.is_some() {
+                            quote! { super::validation::generated_contract_error() }
+                        } else {
+                            quote! { ::axum::http::StatusCode::INTERNAL_SERVER_ERROR }
+                        };
+                        // Runs after the check above, so only a sent value is validated.
+                        query_validation_checks.push(quote! {
+                            let #value = match __q.#f {
+                                Some(value) => value,
+                                None => match ::serde_json::from_str::<#ty>(#default) {
+                                    Ok(value) => value,
+                                    Err(_) => return ::axum::response::IntoResponse::into_response(
+                                        #contract_error
+                                    ),
+                                },
+                            };
+                        });
+                        call_args.push(quote! { #value });
+                    } else {
+                        call_args.push(quote! { __q.#f });
+                    }
                 }
             }
         }
@@ -2544,7 +2636,7 @@ impl<'a> ServerCodegen<'a> {
                 // validates presence and returns 400 if absent, so
                 // by the time the trait method sees the value it
                 // must be Some. Optional → `Option<T>`.
-                if p.required {
+                if p.required || self.query_parameter_default(p).is_some() {
                     params.push(quote! { #ident: #ty });
                 } else {
                     params.push(quote! { #ident: ::std::option::Option<#ty> });

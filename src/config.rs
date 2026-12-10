@@ -325,6 +325,9 @@ pub struct ServerHandlersSection {
     /// Give every trait an associated `Error: IntoResponse` type and make its
     /// methods return `Result<_, Self::Error>`.
     pub fallible: bool,
+    /// Pass an optional query parameter whose schema declares a `default` as
+    /// a plain value, filled with that default when the request omits it.
+    pub parameter_defaults: bool,
 }
 
 impl ServerHandlersSection {

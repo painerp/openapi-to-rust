@@ -8,6 +8,9 @@ when correcting output that was wrong or incomplete on the wire.
 
 ### Added
 
+- Opt-in `server.handlers.parameter_defaults` passes an optional scalar query
+  parameter whose schema declares a `default` to the generated Axum trait method
+  as a plain value, filled with that default when the request omits it.
 - Opt-in `server.handlers.fallible` gives every generated Axum trait an associated
   `Error: IntoResponse` type and makes its methods return `Result`, so a handler
   can use `?` for failures outside its declared responses.
