@@ -125,6 +125,7 @@ fn invalid_header_names_are_rejected() {
             raw_response_operations: vec![],
             operations: vec!["plain".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection::default(),
         }),
         ..Default::default()
@@ -180,6 +181,7 @@ fn response_header_names_avoid_parameter_enums_and_are_stable_across_selectors()
                 raw_response_operations: vec![],
                 operations: operations.map(String::from).to_vec(),
                 prune_models: true,
+                handlers: Default::default(),
                 validation: ServerValidationSection::default(),
             }),
             ..Default::default()
@@ -227,6 +229,7 @@ fn assert_generated_headers(spec: serde_json::Value, model: &str, ok_headers: &s
             raw_response_operations: vec![],
             operations: vec!["login".into(), "plain".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: false,
                 ..Default::default()

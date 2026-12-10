@@ -28,6 +28,7 @@ fn server_generation_reports_colliding_raw_tags_and_rust_identifier() {
         // Reverse lexical order to verify the diagnostic remains stable.
         operations: vec!["getUnderscore".into(), "getHyphen".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {

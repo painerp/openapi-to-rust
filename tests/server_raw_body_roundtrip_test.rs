@@ -60,6 +60,7 @@ fn raw_transport_decoders_coexist_with_schema_validation() {
             raw_response_operations: vec![],
             operations: vec!["tag:Binary".into(), "tag:Text".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: Default::default(),
         }),
         ..Default::default()
@@ -83,6 +84,7 @@ fn generated_client_and_server_round_trip_bounded_raw_bodies(validation_enabled:
         raw_response_operations: vec![],
         operations: vec!["tag:Binary".into(), "tag:Text".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: ServerValidationSection {
             enabled: validation_enabled,
             max_body_bytes: 8,
@@ -338,6 +340,7 @@ fn storyden_generated_client_round_trips_raw_bodies_through_generated_server() {
             raw_response_operations: vec![],
             operations: selected,
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: false,
                 max_body_bytes: 32,

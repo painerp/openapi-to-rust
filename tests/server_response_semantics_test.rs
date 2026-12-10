@@ -297,6 +297,7 @@ fn raw_component_names_use_canonical_model_types_in_server_code() {
             raw_response_operations: vec![],
             operations: vec!["deleteVideo".into(), "createTopup".into(), "get".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: false,
                 ..Default::default()
@@ -362,6 +363,7 @@ fn generated_responses_preserve_status_ranges_media_and_sse_status() {
             "GET /samples".into(),
         ],
         prune_models: true,
+        handlers: Default::default(),
         validation: ServerValidationSection {
             enabled: false,
             ..Default::default()
@@ -596,6 +598,7 @@ fn raw_response_operation_ids_must_be_selected_for_the_server() {
                 operations: operation.into_iter().map(str::to_owned).collect(),
                 raw_response_operations: vec![raw_id.into()],
                 prune_models: false,
+                handlers: Default::default(),
                 validation: ServerValidationSection::default(),
             }),
             ..Default::default()
@@ -627,6 +630,7 @@ fn text_response_content_generates_a_string_variant() {
         raw_response_operations: vec![],
         operations: vec!["getReport".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -667,6 +671,7 @@ fn text_wildcard_response_is_rejected_instead_of_emitting_wildcard_content_type(
         raw_response_operations: vec![],
         operations: vec!["getReport".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -707,6 +712,7 @@ fn supported_json_representation_allows_unsupported_alternatives() {
         raw_response_operations: vec![],
         operations: vec!["getReport".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {

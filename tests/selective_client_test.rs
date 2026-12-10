@@ -372,6 +372,7 @@ fn registry_only_pruning_does_not_reintroduce_an_async_client_scope() {
             raw_response_operations: vec![],
             operations: vec!["getUser".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: Default::default(),
         }),
         ..Default::default()
@@ -440,6 +441,7 @@ fn generated_custom_method_server_route_compiles_with_exact_guard() {
         raw_response_operations: vec![],
         operations: vec!["QUERY /things".into(), "PURGE /things".into()],
         prune_models: true,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -577,6 +579,7 @@ fn cross_tag_custom_methods_on_one_path_fail_during_generation() {
         raw_response_operations: vec![],
         operations: vec!["QUERY /things".into(), "PURGE /things".into()],
         prune_models: false,
+        handlers: Default::default(),
         validation: Default::default(),
     };
     let config = GeneratorConfig {
@@ -608,6 +611,7 @@ fn standalone_client_generation_does_not_validate_server_scope() {
             raw_response_operations: vec![],
             operations: vec!["doesNotExist".into()],
             prune_models: false,
+            handlers: Default::default(),
             validation: Default::default(),
         }),
         ..Default::default()
@@ -723,6 +727,7 @@ fn model_pruning_keeps_union_of_client_and_server_reachability() {
             raw_response_operations: vec![],
             operations: vec!["hostLocal".into()],
             prune_models: false,
+            handlers: Default::default(),
             validation: Default::default(),
         }),
         ..Default::default()
@@ -751,6 +756,7 @@ fn server_pruning_preserves_every_operation_for_an_unscoped_client() {
             raw_response_operations: vec![],
             operations: vec!["getUser".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: Default::default(),
         }),
         ..Default::default()

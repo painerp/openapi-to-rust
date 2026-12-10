@@ -100,6 +100,7 @@ fn generated_and_handwritten_clients_round_trip_validation_problems_over_http() 
             raw_response_operations: vec![],
             operations: vec!["createWidget".into()],
             prune_models: true,
+            handlers: Default::default(),
             validation: ServerValidationSection {
                 enabled: true,
                 max_body_bytes: 128,

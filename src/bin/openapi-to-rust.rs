@@ -1059,6 +1059,11 @@ fn print_server_hint(
         },
         None => String::new(),
     };
+    let parts_param = if server.handlers.request_parts {
+        ", request_parts: axum::http::request::Parts"
+    } else {
+        ""
+    };
     let tag = op.tags.first().cloned().unwrap_or_else(|| "Server".into());
     let trait_name = format!("{}Api", tag.to_pascal_case());
     let router_fn = format!("{}_router", trait_name.to_snake_case());
@@ -1071,7 +1076,7 @@ fn print_server_hint(
     eprintln!();
     eprintln!("   #[async_trait::async_trait]");
     eprintln!("   impl {trait_name} for AppState {{");
-    eprintln!("       async fn {method}(&self{body_param}) -> {response_ty} {{");
+    eprintln!("       async fn {method}(&self{parts_param}{body_param}) -> {response_ty} {{");
     eprintln!("           todo!()");
     eprintln!("       }}");
     eprintln!("   }}");
