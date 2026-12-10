@@ -14,6 +14,12 @@ when correcting output that was wrong or incomplete on the wire.
   enums. Named overrides can keep individual enums closed or open singleton
   enums and const tags (#126).
 
+### Fixed
+
+- A union variant keeps its `Event` suffix when the shortened name would shadow
+  a sibling, so `PinnedEvent` beside `PinnedArticle` is no longer `Pinned`, and
+  `FooEvent` beside `Foo` is no longer `Foo2`.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added
